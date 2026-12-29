@@ -92,8 +92,32 @@
   }
 
   function updateSamples(dt) {
-    for (const s of samples) {
+    for (let i = samples.length - 1; i >= 0; i -= 1) {
+      const s = samples[i];
       s.phase += dt * 3;
+
+      const dist = Math.hypot(player.x - s.x, player.y - s.y);
+      if (dist <= player.radius + s.radius + 4) {
+        samples.splice(i, 1);
+        state.score += 10;
+        if (state.score > state.best) {
+          state.best = state.score;
+          localStorage.setItem(BEST_SCORE_KEY, String(Math.floor(state.best)));
+          bestEl.textContent = Math.floor(state.best);
+        }
+        scoreEl.textContent = Math.floor(state.score);
+
+        // Sparkle burst on collection
+        for (let j = 0; j < 8; j += 1) {
+          trail.push({
+            x: s.x + (Math.random() - 0.5) * 14,
+            y: s.y + (Math.random() - 0.5) * 14,
+            size: 7 + Math.random() * 6,
+            life: 0.4 + Math.random() * 0.25,
+            maxLife: 0.65,
+          });
+        }
+      }
     }
 
     if (samples.length < SAMPLE_MAX) {
