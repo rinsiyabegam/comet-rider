@@ -61,10 +61,10 @@
   const stars = createStars(120);
   const trail = [];
   const samples = [];
-  const SAMPLE_MAX = 4;
+  const LEVEL_1_TOTAL_SAMPLES = 10;
+  const LEVEL_1_TARGET = 8;
   const SAMPLE_RADIUS = 11;
   const SAMPLE_MARGIN = 48;
-  let sampleSpawnTimer = 0;
 
   function spawnSample() {
     const colors = [
@@ -113,7 +113,6 @@
       if (dist <= player.radius + s.radius + 4) {
         samples.splice(i, 1);
         state.samplesCollected += 1;
-        state.level = 1 + Math.floor(state.samplesCollected / 5);
         state.score += 10;
         if (state.score > state.best) {
           state.best = state.score;
@@ -122,7 +121,7 @@
         }
         scoreEl.textContent = Math.floor(state.score);
         levelEl.textContent = state.level;
-        samplesEl.textContent = state.samplesCollected;
+        samplesEl.textContent = `${state.samplesCollected}/${LEVEL_1_TARGET}`;
 
         // Sparkle burst on collection
         for (let j = 0; j < 8; j += 1) {
@@ -134,14 +133,17 @@
             maxLife: 0.65,
           });
         }
-      }
-    }
 
-    if (samples.length < SAMPLE_MAX) {
-      sampleSpawnTimer += dt;
-      if (sampleSpawnTimer >= 1.6) {
-        sampleSpawnTimer = 0;
-        spawnSample();
+        if (state.samplesCollected >= LEVEL_1_TARGET) {
+          state.mode = "victory";
+          setOverlay(
+            true,
+            "LEVEL 1 COMPLETE!",
+            `Collected ${state.samplesCollected}/${LEVEL_1_TARGET} samples in ${formatTime(state.elapsed)} • Score: ${Math.floor(state.score)}`,
+            "Play Again"
+          );
+          return;
+        }
       }
     }
   }
@@ -240,13 +242,12 @@
     player.vy = 0;
     trail.length = 0;
     samples.length = 0;
-    sampleSpawnTimer = 0;
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < LEVEL_1_TOTAL_SAMPLES; i += 1) {
       spawnSample();
     }
     scoreEl.textContent = "0";
     levelEl.textContent = "1";
-    samplesEl.textContent = "0";
+    samplesEl.textContent = `0/${LEVEL_1_TARGET}`;
     timeEl.textContent = "00:00";
   }
 
@@ -592,7 +593,14 @@
 
     if (isDown && (key === "p" || key === " ")) {
       togglePause();
-    } else if (isDown && key === "r" && (state.mode === "playing" || state.mode === "paused" || state.mode === "gameover")) {
+    } else if (
+      isDown &&
+      key === "r" &&
+      (state.mode === "playing" ||
+        state.mode === "paused" ||
+        state.mode === "gameover" ||
+        state.mode === "victory")
+    ) {
       startGame();
     }
   }
