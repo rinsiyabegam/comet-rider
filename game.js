@@ -56,11 +56,15 @@
     accel: 1800,
     maxSpeed: 380,
     drag: 0.88,
+    slowTimer: 0,
   };
 
   const stars = createStars(120);
   const trail = [];
   const samples = [];
+  const blockers = [];
+  const SLOW_DURATION = 2.0;
+  const SLOW_MULTIPLIER = 0.42;
   const LEVEL_1_TOTAL_SAMPLES = 10;
   const LEVEL_1_TARGET = 8;
   const SAMPLE_RADIUS = 11;
@@ -68,14 +72,116 @@
 
   function getLevelConfig(level) {
     if (level === 1) {
-      return { total: LEVEL_1_TOTAL_SAMPLES, target: LEVEL_1_TARGET };
+      return { total: LEVEL_1_TOTAL_SAMPLES, target: LEVEL_1_TARGET, blockerCount: 0 };
     }
     if (level === 2) {
-      return { total: 15, target: 12 };
+      return { total: 15, target: 12, blockerCount: 3 };
     }
     const total = Math.min(20, 15 + (level - 2) * 2);
     const target = Math.min(total, 12 + (level - 2) * 2);
-    return { total, target };
+    return { total, target, blockerCount: 3 };
+  }
+
+  function spawnBlockers(count) {
+    blockers.length = 0;
+    for (let i = 0; i < count; i += 1) {
+      let x = LOGICAL_WIDTH * 0.65;
+      let y = LOGICAL_HEIGHT * (0.25 + i * 0.25);
+
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        const cx = 140 + Math.random() * (LOGICAL_WIDTH - 220);
+        const cy = 70 + Math.random() * (LOGICAL_HEIGHT - 140);
+        if (Math.hypot(cx - player.x, cy - player.y) >= 150) {
+          x = cx;
+          y = cy;
+          break;
+        }
+      }
+
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 75 + Math.random() * 55;
+      blockers.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: 20,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 1.1),
+      });
+    }
+  }
+
+  function updateBlockers(dt) {
+    for (const b of blockers) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.rotation += b.rotSpeed * dt;
+
+      const pad = b.radius + 8;
+      if (b.x < pad) {
+        b.x = pad;
+        b.vx = Math.abs(b.vx);
+      } else if (b.x > LOGICAL_WIDTH - pad) {
+        b.x = LOGICAL_WIDTH - pad;
+        b.vx = -Math.abs(b.vx);
+      }
+
+      if (b.y < pad) {
+        b.y = pad;
+        b.vy = Math.abs(b.vy);
+      } else if (b.y > LOGICAL_HEIGHT - pad) {
+        b.y = LOGICAL_HEIGHT - pad;
+        b.vy = -Math.abs(b.vy);
+      }
+
+      const dist = Math.hypot(player.x - b.x, player.y - b.y);
+      if (dist <= player.radius + b.radius) {
+        player.slowTimer = SLOW_DURATION;
+      }
+    }
+  }
+
+  function renderBlockers() {
+    for (const b of blockers) {
+      // Crimson warning aura
+      const aura = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, b.radius * 1.9);
+      aura.addColorStop(0, "rgba(248, 113, 113, 0.55)");
+      aura.addColorStop(0.55, "rgba(239, 68, 68, 0.2)");
+      aura.addColorStop(1, "rgba(239, 68, 68, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.rotation);
+
+      // Rotating spiked ring body
+      ctx.fillStyle = "#7f1d1d";
+      ctx.strokeStyle = "#f87171";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const spikes = 8;
+      for (let i = 0; i < spikes * 2; i += 1) {
+        const r = i % 2 === 0 ? b.radius : b.radius * 0.68;
+        const a = (i / (spikes * 2)) * Math.PI * 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing core
+      ctx.fillStyle = "#fca5a5";
+      ctx.beginPath();
+      ctx.arc(0, 0, b.radius * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
   }
 
   function spawnSample() {
@@ -254,11 +360,13 @@
     player.y = LOGICAL_HEIGHT / 2;
     player.vx = 0;
     player.vy = 0;
+    player.slowTimer = 0;
     trail.length = 0;
     samples.length = 0;
     for (let i = 0; i < config.total; i += 1) {
       spawnSample();
     }
+    spawnBlockers(config.blockerCount);
     scoreEl.textContent = Math.floor(state.score);
     levelEl.textContent = String(state.level);
     samplesEl.textContent = `0/${config.target}`;
@@ -328,10 +436,14 @@
     player.vx *= damping;
     player.vy *= damping;
 
+    if (player.slowTimer > 0) {
+      player.slowTimer = Math.max(0, player.slowTimer - dt);
+    }
+    const speedLimit = player.slowTimer > 0 ? player.maxSpeed * SLOW_MULTIPLIER : player.maxSpeed;
     const speed = Math.hypot(player.vx, player.vy);
-    if (speed > player.maxSpeed) {
-      player.vx = (player.vx / speed) * player.maxSpeed;
-      player.vy = (player.vy / speed) * player.maxSpeed;
+    if (speed > speedLimit) {
+      player.vx = (player.vx / speed) * speedLimit;
+      player.vy = (player.vy / speed) * speedLimit;
     }
 
     player.x += player.vx * dt;
@@ -394,6 +506,7 @@
     updatePlayer(dt);
     updateTrail(dt);
     updateSamples(dt);
+    updateBlockers(dt);
   }
 
   function renderBackground() {
@@ -577,6 +690,7 @@
   function render() {
     renderBackground();
     renderSamples();
+    renderBlockers();
     renderTrail();
     renderPlayer();
   }
