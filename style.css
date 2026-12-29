@@ -80,6 +80,31 @@ body {
   color: var(--text-main);
 }
 
+.hud-btn {
+  appearance: none;
+  border: 1px solid var(--border-glow);
+  background: rgba(15, 23, 42, 0.85);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.hud-btn:hover {
+  background: var(--accent);
+  color: #050816;
+  transform: translateY(-1px);
+}
+
+.hud-btn:active {
+  transform: translateY(0);
+}
+
 .canvas-wrap {
   position: relative;
   width: min(800px, calc(100vw - 24px), calc((100vh - 110px) * 4 / 3));

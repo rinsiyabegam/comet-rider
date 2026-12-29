@@ -12,6 +12,7 @@
   const overlaySubtitleEl = document.getElementById("overlaySubtitle");
   const overlayInstructionsEl = document.getElementById("overlayInstructions");
   const startBtn = document.getElementById("startBtn");
+  const restartBtn = document.getElementById("restartBtn");
 
   const LOGICAL_WIDTH = 800;
   const LOGICAL_HEIGHT = 600;
@@ -794,6 +795,11 @@
     } else {
       startGame();
     }
+  });
+
+  restartBtn.addEventListener("click", () => {
+    startGame();
+    restartBtn.blur();
   });
 
   resizeCanvas();
