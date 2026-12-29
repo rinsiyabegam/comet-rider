@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comet Rider</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud">
+      <div class="hud-item">
+        <span class="hud-label">SCORE</span>
+        <span id="scoreValue" class="hud-value">0</span>
+      </div>
+      <div class="hud-title">COMET RIDER</div>
+      <div class="hud-item">
+        <span class="hud-label">BEST</span>
+        <span id="bestValue" class="hud-value">0</span>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="gameCanvas" width="900" height="540" aria-label="Comet Rider game canvas"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <h1 id="overlayTitle">COMET RIDER</h1>
+          <p id="overlaySubtitle">Steer through the cosmos with Arrow Keys, WASD, or Pointer.</p>
+          <button id="startBtn" type="button">Launch</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="controls-hint">
+      <span>Move: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+      <span>Pause: <kbd>P</kbd></span>
+      <span>Restart: <kbd>R</kbd></span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
