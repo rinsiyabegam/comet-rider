@@ -47,6 +47,106 @@
 
   const stars = createStars(120);
   const trail = [];
+  const samples = [];
+  const SAMPLE_MAX = 4;
+  const SAMPLE_RADIUS = 11;
+  const SAMPLE_MARGIN = 48;
+  let sampleSpawnTimer = 0;
+
+  function spawnSample() {
+    const colors = [
+      { glow: "56, 189, 248", core: "#e0f2fe" }, // cyan crystal
+      { glow: "192, 132, 252", core: "#f3e8ff" }, // violet shard
+      { glow: "52, 211, 153", core: "#d1fae5" }, // emerald core
+      { glow: "251, 191, 36", core: "#fef3c7" }, // solar amber
+    ];
+
+    let x = LOGICAL_WIDTH / 2;
+    let y = LOGICAL_HEIGHT / 2;
+
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const candidateX =
+        SAMPLE_MARGIN + Math.random() * (LOGICAL_WIDTH - SAMPLE_MARGIN * 2);
+      const candidateY =
+        SAMPLE_MARGIN + Math.random() * (LOGICAL_HEIGHT - SAMPLE_MARGIN * 2);
+
+      const farFromPlayer =
+        Math.hypot(candidateX - player.x, candidateY - player.y) >= 85;
+      const farFromOthers = samples.every(
+        (s) => Math.hypot(candidateX - s.x, candidateY - s.y) >= 70
+      );
+
+      x = candidateX;
+      y = candidateY;
+      if (farFromPlayer && farFromOthers) break;
+    }
+
+    const palette = colors[Math.floor(Math.random() * colors.length)];
+    samples.push({
+      x,
+      y,
+      radius: SAMPLE_RADIUS,
+      phase: Math.random() * Math.PI * 2,
+      palette,
+    });
+  }
+
+  function updateSamples(dt) {
+    for (const s of samples) {
+      s.phase += dt * 3;
+    }
+
+    if (samples.length < SAMPLE_MAX) {
+      sampleSpawnTimer += dt;
+      if (sampleSpawnTimer >= 1.6) {
+        sampleSpawnTimer = 0;
+        spawnSample();
+      }
+    }
+  }
+
+  function renderSamples() {
+    for (const s of samples) {
+      const pulse = 1 + 0.16 * Math.sin(s.phase);
+      const bobY = Math.sin(s.phase * 0.9) * 3;
+      const y = s.y + bobY;
+
+      // Outer pulsing glow
+      const aura = ctx.createRadialGradient(s.x, y, 2, s.x, y, s.radius * 2.8 * pulse);
+      aura.addColorStop(0, `rgba(${s.palette.glow}, 0.85)`);
+      aura.addColorStop(0.45, `rgba(${s.palette.glow}, 0.3)`);
+      aura.addColorStop(1, `rgba(${s.palette.glow}, 0)`);
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(s.x, y, s.radius * 2.8 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Orbiting halo ring
+      ctx.save();
+      ctx.translate(s.x, y);
+      ctx.rotate(s.phase * 0.7);
+      ctx.strokeStyle = `rgba(${s.palette.glow}, 0.75)`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s.radius * 1.45, s.radius * 0.55, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Diamond crystal core
+      ctx.save();
+      ctx.translate(s.x, y);
+      ctx.rotate(s.phase * 0.35);
+      ctx.fillStyle = s.palette.core;
+      ctx.beginPath();
+      ctx.moveTo(0, -s.radius * 0.85);
+      ctx.lineTo(s.radius * 0.7, 0);
+      ctx.lineTo(0, s.radius * 0.85);
+      ctx.lineTo(-s.radius * 0.7, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
 
   function createStars(count) {
     const tints = [
@@ -89,6 +189,11 @@
     player.vx = 0;
     player.vy = 0;
     trail.length = 0;
+    samples.length = 0;
+    sampleSpawnTimer = 0;
+    for (let i = 0; i < 3; i += 1) {
+      spawnSample();
+    }
     scoreEl.textContent = "0";
   }
 
@@ -208,6 +313,7 @@
 
     updatePlayer(dt);
     updateTrail(dt);
+    updateSamples(dt);
   }
 
   function renderBackground() {
@@ -390,6 +496,7 @@
 
   function render() {
     renderBackground();
+    renderSamples();
     renderTrail();
     renderPlayer();
   }
