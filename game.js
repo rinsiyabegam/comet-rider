@@ -70,8 +70,11 @@
     if (level === 1) {
       return { total: LEVEL_1_TOTAL_SAMPLES, target: LEVEL_1_TARGET };
     }
-    const total = Math.min(18, LEVEL_1_TOTAL_SAMPLES + (level - 1) * 2);
-    const target = Math.min(total, LEVEL_1_TARGET + (level - 1) * 2);
+    if (level === 2) {
+      return { total: 15, target: 12 };
+    }
+    const total = Math.min(20, 15 + (level - 2) * 2);
+    const target = Math.min(total, 12 + (level - 2) * 2);
     return { total, target };
   }
 
