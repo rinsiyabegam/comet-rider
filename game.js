@@ -10,6 +10,7 @@
   const overlayEl = document.getElementById("overlay");
   const overlayTitleEl = document.getElementById("overlayTitle");
   const overlaySubtitleEl = document.getElementById("overlaySubtitle");
+  const overlayInstructionsEl = document.getElementById("overlayInstructions");
   const startBtn = document.getElementById("startBtn");
 
   const LOGICAL_WIDTH = 800;
@@ -214,10 +215,17 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function setOverlay(visible, title = "COMET RIDER", subtitle = "", buttonText = "Launch") {
+  function setOverlay(
+    visible,
+    title = "COMET RIDER",
+    subtitle = "",
+    buttonText = "Play",
+    showInstructions = false
+  ) {
     overlayTitleEl.textContent = title;
     overlaySubtitleEl.textContent = subtitle;
     startBtn.textContent = buttonText;
+    overlayInstructionsEl.classList.toggle("hidden", !showInstructions);
     overlayEl.classList.toggle("hidden", !visible);
   }
 
@@ -619,6 +627,12 @@
   });
 
   resizeCanvas();
-  setOverlay(true, "COMET RIDER", "Steer through the cosmos with Arrow Keys, WASD, or Pointer.", "Launch");
+  setOverlay(
+    true,
+    "COMET RIDER",
+    "Ride your comet through deep space and collect glowing samples!",
+    "Play",
+    true
+  );
   startLoop();
 })();
