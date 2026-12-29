@@ -24,6 +24,7 @@
     samplesCollected: 0,
     best: Number(localStorage.getItem(BEST_SCORE_KEY) || 0),
     elapsed: 0,
+    timeRemaining: null,
     lastTime: 0,
     rafId: null,
   };
@@ -72,14 +73,14 @@
 
   function getLevelConfig(level) {
     if (level === 1) {
-      return { total: LEVEL_1_TOTAL_SAMPLES, target: LEVEL_1_TARGET, blockerCount: 0 };
+      return { total: LEVEL_1_TOTAL_SAMPLES, target: LEVEL_1_TARGET, blockerCount: 0, timeLimit: null };
     }
     if (level === 2) {
-      return { total: 15, target: 12, blockerCount: 3 };
+      return { total: 15, target: 12, blockerCount: 3, timeLimit: 90 };
     }
     const total = Math.min(20, 15 + (level - 2) * 2);
     const target = Math.min(total, 12 + (level - 2) * 2);
-    return { total, target, blockerCount: 3 };
+    return { total, target, blockerCount: 3, timeLimit: 90 };
   }
 
   function spawnBlockers(count) {
@@ -356,6 +357,7 @@
     if (resetScore) state.score = 0;
     state.samplesCollected = 0;
     state.elapsed = 0;
+    state.timeRemaining = config.timeLimit;
     player.x = 180;
     player.y = LOGICAL_HEIGHT / 2;
     player.vx = 0;
@@ -370,7 +372,8 @@
     scoreEl.textContent = Math.floor(state.score);
     levelEl.textContent = String(state.level);
     samplesEl.textContent = `0/${config.target}`;
-    timeEl.textContent = "00:00";
+    timeEl.textContent =
+      config.timeLimit !== null ? formatTime(config.timeLimit) : "00:00";
   }
 
   function resetGame() {
@@ -494,6 +497,25 @@
     if (!active) return;
 
     state.elapsed += dt;
+    if (state.timeRemaining !== null) {
+      state.timeRemaining -= dt;
+      if (state.timeRemaining <= 0) {
+        state.timeRemaining = 0;
+        timeEl.textContent = "00:00";
+        state.mode = "gameover";
+        const config = getLevelConfig(state.level);
+        setOverlay(
+          true,
+          "TIME'S UP!",
+          `Collected ${state.samplesCollected}/${config.target} samples • Score: ${Math.floor(state.score)}`,
+          "Retry"
+        );
+        return;
+      }
+      timeEl.textContent = formatTime(state.timeRemaining);
+    } else {
+      timeEl.textContent = formatTime(state.elapsed);
+    }
     state.score += dt * 10;
     if (state.score > state.best) {
       state.best = state.score;
@@ -501,7 +523,6 @@
       bestEl.textContent = Math.floor(state.best);
     }
     scoreEl.textContent = Math.floor(state.score);
-    timeEl.textContent = formatTime(state.elapsed);
 
     updatePlayer(dt);
     updateTrail(dt);
