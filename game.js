@@ -45,16 +45,25 @@
     drag: 0.88,
   };
 
-  const stars = createStars(90);
+  const stars = createStars(120);
   const trail = [];
 
   function createStars(count) {
+    const tints = [
+      "226, 232, 240", // cool white
+      "186, 230, 253", // pale blue
+      "254, 240, 138", // warm gold
+      "167, 243, 208", // soft mint
+    ];
     return Array.from({ length: count }, () => ({
       x: Math.random() * LOGICAL_WIDTH,
       y: Math.random() * LOGICAL_HEIGHT,
-      size: 0.8 + Math.random() * 2.2,
-      speed: 45 + Math.random() * 140,
-      alpha: 0.35 + Math.random() * 0.65,
+      size: 0.7 + Math.random() * 2.1,
+      speed: 35 + Math.random() * 145,
+      baseAlpha: 0.28 + Math.random() * 0.65,
+      twinkleSpeed: 1.5 + Math.random() * 3.5,
+      twinklePhase: Math.random() * Math.PI * 2,
+      color: tints[Math.floor(Math.random() * tints.length)],
     }));
   }
 
@@ -203,14 +212,31 @@
 
   function renderBackground() {
     const grad = ctx.createLinearGradient(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-    grad.addColorStop(0, "#020617");
-    grad.addColorStop(0.55, "#071029");
-    grad.addColorStop(1, "#0b1535");
+    grad.addColorStop(0, "#020513");
+    grad.addColorStop(0.5, "#071029");
+    grad.addColorStop(1, "#0d1638");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
+    // Subtle nebula clouds
+    const nebula1 = ctx.createRadialGradient(210, 160, 10, 210, 160, 260);
+    nebula1.addColorStop(0, "rgba(56, 189, 248, 0.08)");
+    nebula1.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = nebula1;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+    const nebula2 = ctx.createRadialGradient(610, 420, 10, 610, 420, 280);
+    nebula2.addColorStop(0, "rgba(139, 92, 246, 0.09)");
+    nebula2.addColorStop(1, "rgba(139, 92, 246, 0)");
+    ctx.fillStyle = nebula2;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+    // Twinkling stars
+    const nowSec = state.lastTime / 1000;
     for (const star of stars) {
-      ctx.fillStyle = `rgba(226, 232, 240, ${star.alpha})`;
+      const twinkle = 0.5 + 0.5 * Math.sin(nowSec * star.twinkleSpeed + star.twinklePhase);
+      const alpha = star.baseAlpha * (0.4 + 0.6 * twinkle);
+      ctx.fillStyle = `rgba(${star.color}, ${alpha.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
       ctx.fill();
