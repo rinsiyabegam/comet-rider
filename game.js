@@ -66,6 +66,15 @@
   const SAMPLE_RADIUS = 11;
   const SAMPLE_MARGIN = 48;
 
+  function getLevelConfig(level) {
+    if (level === 1) {
+      return { total: LEVEL_1_TOTAL_SAMPLES, target: LEVEL_1_TARGET };
+    }
+    const total = Math.min(18, LEVEL_1_TOTAL_SAMPLES + (level - 1) * 2);
+    const target = Math.min(total, LEVEL_1_TARGET + (level - 1) * 2);
+    return { total, target };
+  }
+
   function spawnSample() {
     const colors = [
       { glow: "56, 189, 248", core: "#e0f2fe" }, // cyan crystal
@@ -111,6 +120,7 @@
 
       const dist = Math.hypot(player.x - s.x, player.y - s.y);
       if (dist <= player.radius + s.radius + 4) {
+        const config = getLevelConfig(state.level);
         samples.splice(i, 1);
         state.samplesCollected += 1;
         state.score += 10;
@@ -121,7 +131,7 @@
         }
         scoreEl.textContent = Math.floor(state.score);
         levelEl.textContent = state.level;
-        samplesEl.textContent = `${state.samplesCollected}/${LEVEL_1_TARGET}`;
+        samplesEl.textContent = `${state.samplesCollected}/${config.target}`;
 
         // Sparkle burst on collection
         for (let j = 0; j < 8; j += 1) {
@@ -134,13 +144,13 @@
           });
         }
 
-        if (state.samplesCollected >= LEVEL_1_TARGET) {
+        if (state.samplesCollected >= config.target) {
           state.mode = "victory";
           setOverlay(
             true,
-            "LEVEL 1 COMPLETE!",
-            `Collected ${state.samplesCollected}/${LEVEL_1_TARGET} samples in ${formatTime(state.elapsed)} • Score: ${Math.floor(state.score)}`,
-            "Play Again"
+            `LEVEL ${state.level} COMPLETE!`,
+            `Collected ${state.samplesCollected}/${config.target} samples in ${formatTime(state.elapsed)} • Score: ${Math.floor(state.score)}`,
+            "Next Level"
           );
           return;
         }
@@ -231,9 +241,10 @@
     overlayEl.classList.toggle("hidden", !visible);
   }
 
-  function resetGame() {
-    state.score = 0;
-    state.level = 1;
+  function setupLevel(level, resetScore = false) {
+    const config = getLevelConfig(level);
+    state.level = level;
+    if (resetScore) state.score = 0;
     state.samplesCollected = 0;
     state.elapsed = 0;
     player.x = 180;
@@ -242,13 +253,24 @@
     player.vy = 0;
     trail.length = 0;
     samples.length = 0;
-    for (let i = 0; i < LEVEL_1_TOTAL_SAMPLES; i += 1) {
+    for (let i = 0; i < config.total; i += 1) {
       spawnSample();
     }
-    scoreEl.textContent = "0";
-    levelEl.textContent = "1";
-    samplesEl.textContent = `0/${LEVEL_1_TARGET}`;
+    scoreEl.textContent = Math.floor(state.score);
+    levelEl.textContent = String(state.level);
+    samplesEl.textContent = `0/${config.target}`;
     timeEl.textContent = "00:00";
+  }
+
+  function resetGame() {
+    setupLevel(1, true);
+  }
+
+  function startNextLevel() {
+    setupLevel(state.level + 1, false);
+    state.mode = "playing";
+    state.lastTime = performance.now();
+    setOverlay(false);
   }
 
   function startGame() {
@@ -629,6 +651,8 @@
   startBtn.addEventListener("click", () => {
     if (state.mode === "paused") {
       togglePause();
+    } else if (state.mode === "victory") {
+      startNextLevel();
     } else {
       startGame();
     }
