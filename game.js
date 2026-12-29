@@ -260,15 +260,29 @@
     renderPlayer();
   }
 
+  const MAX_DT = 0.05;
+
   function loop(now) {
     const rawDt = (now - state.lastTime) / 1000;
-    const dt = Math.min(Math.max(rawDt, 0), 0.05);
+    const dt = Math.min(Math.max(rawDt, 0), MAX_DT);
     state.lastTime = now;
 
     update(dt);
     render();
     state.rafId = requestAnimationFrame(loop);
   }
+
+  function startLoop() {
+    if (state.rafId !== null) return;
+    state.lastTime = performance.now();
+    state.rafId = requestAnimationFrame(loop);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      state.lastTime = performance.now();
+    }
+  });
 
   function handleKey(event, isDown) {
     const key = event.key.toLowerCase();
@@ -319,6 +333,5 @@
 
   resizeCanvas();
   setOverlay(true, "COMET RIDER", "Steer through the cosmos with Arrow Keys, WASD, or Pointer.", "Launch");
-  state.lastTime = performance.now();
-  state.rafId = requestAnimationFrame(loop);
+  startLoop();
 })();
