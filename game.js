@@ -9,8 +9,8 @@
   const overlaySubtitleEl = document.getElementById("overlaySubtitle");
   const startBtn = document.getElementById("startBtn");
 
-  const LOGICAL_WIDTH = 900;
-  const LOGICAL_HEIGHT = 540;
+  const LOGICAL_WIDTH = 800;
+  const LOGICAL_HEIGHT = 600;
   const BEST_SCORE_KEY = "comet_rider_best_score";
 
   const state = {
