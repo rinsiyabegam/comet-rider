@@ -260,7 +260,7 @@
   function togglePause() {
     if (state.mode === "playing") {
       state.mode = "paused";
-      setOverlay(true, "PAUSED", "Press P or click Resume to continue riding.", "Resume");
+      setOverlay(true, "PAUSED", "Press Space, P, or click Resume to continue riding.", "Resume");
     } else if (state.mode === "paused") {
       state.mode = "playing";
       state.lastTime = performance.now();
@@ -590,7 +590,7 @@
     if (key === "arrowleft" || key === "a") input.left = isDown;
     if (key === "arrowright" || key === "d") input.right = isDown;
 
-    if (isDown && key === "p") {
+    if (isDown && (key === "p" || key === " ")) {
       togglePause();
     } else if (isDown && key === "r" && (state.mode === "playing" || state.mode === "paused" || state.mode === "gameover")) {
       startGame();
