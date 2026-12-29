@@ -244,11 +244,46 @@
   }
 
   function renderTrail() {
+    const t = state.lastTime / 1000;
+    const tilt = Math.max(-0.35, Math.min(0.35, player.vy / 650));
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(tilt);
+
+    // Wide outer glowing comet tail
+    const outerTail = ctx.createLinearGradient(0, 0, -165, 0);
+    outerTail.addColorStop(0, "rgba(94, 234, 212, 0.55)");
+    outerTail.addColorStop(0.4, "rgba(56, 189, 248, 0.28)");
+    outerTail.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = outerTail;
+    ctx.beginPath();
+    ctx.moveTo(-4, -14);
+    ctx.quadraticCurveTo(-80, -18 + Math.sin(t * 7) * 4, -165, Math.sin(t * 5) * 6);
+    ctx.quadraticCurveTo(-80, 18 + Math.cos(t * 6) * 4, -4, 14);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bright inner plasma tail
+    const innerTail = ctx.createLinearGradient(0, 0, -110, 0);
+    innerTail.addColorStop(0, "rgba(255, 251, 235, 0.9)");
+    innerTail.addColorStop(0.35, "rgba(251, 191, 36, 0.65)");
+    innerTail.addColorStop(1, "rgba(251, 191, 36, 0)");
+    ctx.fillStyle = innerTail;
+    ctx.beginPath();
+    ctx.moveTo(-2, -7);
+    ctx.quadraticCurveTo(-55, -7 + Math.cos(t * 9) * 3, -110, Math.sin(t * 8) * 4);
+    ctx.quadraticCurveTo(-55, 7 + Math.sin(t * 8) * 3, -2, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Sparkling ember particles behind the comet
     for (const p of trail) {
       const alpha = Math.max(0, p.life / p.maxLife);
       const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 1.4);
-      grad.addColorStop(0, `rgba(251, 191, 36, ${alpha * 0.9})`);
-      grad.addColorStop(0.45, `rgba(94, 234, 212, ${alpha * 0.6})`);
+      grad.addColorStop(0, `rgba(251, 191, 36, ${alpha * 0.85})`);
+      grad.addColorStop(0.45, `rgba(94, 234, 212, ${alpha * 0.5})`);
       grad.addColorStop(1, "rgba(94, 234, 212, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -258,26 +293,99 @@
   }
 
   function renderPlayer() {
-    const glow = ctx.createRadialGradient(
-      player.x,
-      player.y,
-      2,
-      player.x,
-      player.y,
-      player.radius * 2.4
-    );
+    const t = state.lastTime / 1000;
+    const tilt = Math.max(-0.35, Math.min(0.35, player.vy / 650));
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(tilt);
+
+    // Outer comet aura
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, player.radius * 2.8);
     glow.addColorStop(0, "rgba(255, 255, 255, 0.95)");
-    glow.addColorStop(0.35, "rgba(94, 234, 212, 0.7)");
+    glow.addColorStop(0.35, "rgba(94, 234, 212, 0.65)");
     glow.addColorStop(1, "rgba(94, 234, 212, 0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(player.x, player.y, player.radius * 2.4, 0, Math.PI * 2);
+    ctx.arc(0, 0, player.radius * 2.8, 0, Math.PI * 2);
     ctx.fill();
 
+    // Comet icy-rock core
+    const coreGrad = ctx.createRadialGradient(5, -4, 2, 0, 0, player.radius);
+    coreGrad.addColorStop(0, "#ffffff");
+    coreGrad.addColorStop(0.55, "#cbd5e1");
+    coreGrad.addColorStop(1, "#64748b");
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle surface craters
+    ctx.fillStyle = "rgba(71, 85, 105, 0.45)";
+    ctx.beginPath();
+    ctx.arc(-5, 4, 3.2, 0, Math.PI * 2);
+    ctx.arc(2, 6, 2, 0, Math.PI * 2);
+    ctx.arc(-2, -4, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flowing scarf behind the rider
+    ctx.strokeStyle = "#f43f5e";
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-2, -16);
+    ctx.quadraticCurveTo(
+      -16,
+      -18 + Math.sin(t * 14) * 5,
+      -28,
+      -13 + Math.cos(t * 12) * 5
+    );
+    ctx.stroke();
+
+    // Rider body (leaning forward)
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    // Legs gripping the comet
+    ctx.beginPath();
+    ctx.moveTo(-4, -10);
+    ctx.lineTo(-9, -4);
+    ctx.moveTo(2, -10);
+    ctx.lineTo(6, -6);
+    ctx.stroke();
+
+    // Torso
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.moveTo(-5, -10);
+    ctx.lineTo(2, -10);
+    ctx.lineTo(5, -19);
+    ctx.lineTo(-2, -19);
+    ctx.closePath();
+    ctx.fill();
+
+    // Arm holding forward
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(3, -16);
+    ctx.lineTo(10, -13);
+    ctx.stroke();
+
+    // Helmet
     ctx.fillStyle = "#f8fafc";
     ctx.beginPath();
-    ctx.arc(player.x, player.y, player.radius * 0.85, 0, Math.PI * 2);
+    ctx.arc(2, -23, 5.5, 0, Math.PI * 2);
     ctx.fill();
+
+    // Reflective visor
+    ctx.fillStyle = "#0ea5e9";
+    ctx.beginPath();
+    ctx.ellipse(4.5, -23, 3.2, 2.2, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 
   function render() {
