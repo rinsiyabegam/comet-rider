@@ -3,6 +3,9 @@
   const ctx = canvas.getContext("2d");
 
   const scoreEl = document.getElementById("scoreValue");
+  const levelEl = document.getElementById("levelValue");
+  const samplesEl = document.getElementById("samplesValue");
+  const timeEl = document.getElementById("timeValue");
   const bestEl = document.getElementById("bestValue");
   const overlayEl = document.getElementById("overlay");
   const overlayTitleEl = document.getElementById("overlayTitle");
@@ -16,11 +19,20 @@
   const state = {
     mode: "menu", // "menu" | "playing" | "paused" | "gameover"
     score: 0,
+    level: 1,
+    samplesCollected: 0,
     best: Number(localStorage.getItem(BEST_SCORE_KEY) || 0),
     elapsed: 0,
     lastTime: 0,
     rafId: null,
   };
+
+  function formatTime(seconds) {
+    const total = Math.floor(seconds);
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
 
   bestEl.textContent = Math.floor(state.best);
 
@@ -99,6 +111,8 @@
       const dist = Math.hypot(player.x - s.x, player.y - s.y);
       if (dist <= player.radius + s.radius + 4) {
         samples.splice(i, 1);
+        state.samplesCollected += 1;
+        state.level = 1 + Math.floor(state.samplesCollected / 5);
         state.score += 10;
         if (state.score > state.best) {
           state.best = state.score;
@@ -106,6 +120,8 @@
           bestEl.textContent = Math.floor(state.best);
         }
         scoreEl.textContent = Math.floor(state.score);
+        levelEl.textContent = state.level;
+        samplesEl.textContent = state.samplesCollected;
 
         // Sparkle burst on collection
         for (let j = 0; j < 8; j += 1) {
@@ -207,6 +223,8 @@
 
   function resetGame() {
     state.score = 0;
+    state.level = 1;
+    state.samplesCollected = 0;
     state.elapsed = 0;
     player.x = 180;
     player.y = LOGICAL_HEIGHT / 2;
@@ -219,6 +237,9 @@
       spawnSample();
     }
     scoreEl.textContent = "0";
+    levelEl.textContent = "1";
+    samplesEl.textContent = "0";
+    timeEl.textContent = "00:00";
   }
 
   function startGame() {
@@ -334,6 +355,7 @@
       bestEl.textContent = Math.floor(state.best);
     }
     scoreEl.textContent = Math.floor(state.score);
+    timeEl.textContent = formatTime(state.elapsed);
 
     updatePlayer(dt);
     updateTrail(dt);
